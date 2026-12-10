@@ -5,21 +5,32 @@ import com.example.enlightapp.data.local.entity.UserModuleEntity
 import kotlinx.coroutines.flow.Flow
 
 interface UserModuleDataSource {
-    fun insert(userModule: UserModuleEntity)
-    suspend fun getAllByCourse(courseId: Int): Flow<List<UserModuleEntity>>
-    fun updateStatus(userModule: UserModuleEntity)
+    suspend fun insert(userModule: UserModuleEntity)
+
+    fun getAllByCourse(
+        userId: Int,
+        courseId: Int
+    ): Flow<List<UserModuleEntity>>
+
+    suspend fun updateStatus(userModule: UserModuleEntity)
 }
 
-class UserModuleDataSourceImpl(private val dao: UserModuleDao): UserModuleDataSource {
-    override suspend fun getAllByCourse(courseId: Int): Flow<List<UserModuleEntity>> {
-        return dao.getAllByCourse(courseId)
+class UserModuleDataSourceImpl(
+    private val dao: UserModuleDao
+) : UserModuleDataSource {
+
+    override suspend fun insert(userModule: UserModuleEntity) {
+        dao.insert(userModule)
     }
 
-    override fun insert(userModule: UserModuleEntity) {
-        return dao.insert(userModule)
+    override fun getAllByCourse(
+        userId: Int,
+        courseId: Int
+    ): Flow<List<UserModuleEntity>> {
+        return dao.getAllByCourse(userId, courseId)
     }
 
-    override fun updateStatus(userModule: UserModuleEntity) {
-        return dao.updateStatus(userModule)
+    override suspend fun updateStatus(userModule: UserModuleEntity) {
+        dao.updateStatus(userModule)
     }
 }

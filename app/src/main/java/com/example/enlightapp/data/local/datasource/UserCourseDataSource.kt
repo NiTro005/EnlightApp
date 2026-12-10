@@ -5,26 +5,31 @@ import com.example.enlightapp.data.local.entity.UserCourseEntity
 import kotlinx.coroutines.flow.Flow
 
 interface UserCourseDataSource {
-    fun enroll(userCourse: UserCourseEntity)
-    fun unenroll(userCourse: UserCourseEntity)
-    suspend fun gelAll(): Flow<List<UserCourseEntity>>
-    fun updateStatus(userCourse: UserCourseEntity)
+    suspend fun enroll(userCourse: UserCourseEntity)
+    suspend fun unenroll(userCourse: UserCourseEntity)
+
+    fun getAllByUser(userId: Int): Flow<List<UserCourseEntity>>
+
+    suspend fun updateStatus(userCourse: UserCourseEntity)
 }
 
-class UserCourseDataSourceImpl(private val dao: UserCourseDao) : UserCourseDataSource {
-    override fun enroll(userCourse: UserCourseEntity) {
-        return dao.enroll(userCourse)
+class UserCourseDataSourceImpl(
+    private val dao: UserCourseDao
+) : UserCourseDataSource {
+
+    override suspend fun enroll(userCourse: UserCourseEntity) {
+        dao.enroll(userCourse)
     }
 
-    override suspend fun gelAll(): Flow<List<UserCourseEntity>> {
-        return dao.gelAll()
+    override suspend fun unenroll(userCourse: UserCourseEntity) {
+        dao.unenroll(userCourse)
     }
 
-    override fun unenroll(userCourse: UserCourseEntity) {
-        return dao.unenroll(userCourse)
+    override fun getAllByUser(userId: Int): Flow<List<UserCourseEntity>> {
+        return dao.getAllByUser(userId)
     }
 
-    override fun updateStatus(userCourse: UserCourseEntity) {
-        return dao.updateStatus(userCourse)
+    override suspend fun updateStatus(userCourse: UserCourseEntity) {
+        dao.updateStatus(userCourse)
     }
 }
