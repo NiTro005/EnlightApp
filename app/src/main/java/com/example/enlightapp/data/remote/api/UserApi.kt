@@ -8,9 +8,8 @@ import io.ktor.client.request.get
 class UserApi(
     private val client: HttpClient
 ) {
-    private val baseUrl = "/users"
 
-    suspend fun setDefault(): UserDto {
-        return client.get("$baseUrl/default").body()
+    suspend fun getDefaultUser(): UserDto {
+        return client.get("users/default").body()
     }
 }
