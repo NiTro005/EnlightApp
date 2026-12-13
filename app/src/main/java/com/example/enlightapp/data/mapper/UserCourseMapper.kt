@@ -1,14 +1,19 @@
 
 package com.example.enlightapp.data.mapper
 
+import com.example.enlightapp.data.local.entity.ModuleEntity
 import com.example.enlightapp.data.local.entity.UserCourseEntity
 import com.example.enlightapp.data.local.entity.UserModuleEntity
 import com.example.enlightapp.data.remote.dto.UserCourseModuleDto
 import com.example.enlightapp.data.remote.dto.UserCourseWithProgressDto
+import com.example.enlightapp.domain.model.Course
+import com.example.enlightapp.domain.model.CourseModule
 import com.example.enlightapp.domain.model.UserCourse
 import com.example.enlightapp.domain.model.UserCourseModule
 
-fun UserCourseWithProgressDto.toEntity(userId: Int): UserCourseEntity {
+fun UserCourseWithProgressDto.toEntity(
+    userId: Int
+): UserCourseEntity {
     return UserCourseEntity(
         userId = userId,
         courseId = userCourse.course.id,
@@ -16,6 +21,12 @@ fun UserCourseWithProgressDto.toEntity(userId: Int): UserCourseEntity {
         status = userCourse.status,
         dirty = false
     )
+}
+
+fun UserCourseModuleDto.toCourseModuleEntity(
+    courseId: Int
+): ModuleEntity {
+    return module.toEntity(courseId)
 }
 
 fun UserCourseModuleDto.toUserModuleEntity(
@@ -29,14 +40,8 @@ fun UserCourseModuleDto.toUserModuleEntity(
     )
 }
 
-fun UserCourseModuleDto.toModuleEntity(
-    courseId: Int
-): com.example.enlightapp.data.local.entity.ModuleEntity {
-    return module.toEntity(courseId)
-}
-
 fun UserCourseEntity.toDomain(
-    course: com.example.enlightapp.domain.model.Course
+    course: Course
 ): UserCourse {
     return UserCourse(
         course = course,
@@ -49,22 +54,20 @@ fun UserCourseModuleDto.toDomain(
     courseId: Int
 ): UserCourseModule {
     return UserCourseModule(
-        module = module.let {
-            com.example.enlightapp.domain.model.CourseModule(
-                id = it.id,
-                courseId = courseId,
-                title = it.title,
-                description = it.description,
-                serialNumber = it.serialNumber,
-                workHours = it.workHours
-            )
-        },
+        module = CourseModule(
+            id = module.id,
+            courseId = courseId,
+            title = module.title,
+            description = module.description,
+            serialNumber = module.serialNumber,
+            workHours = module.workHours
+        ),
         status = status
     )
 }
 
 fun UserModuleEntity.toDomain(
-    module: com.example.enlightapp.domain.model.CourseModule
+    module: CourseModule
 ): UserCourseModule {
     return UserCourseModule(
         module = module,

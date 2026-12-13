@@ -6,14 +6,12 @@ import com.example.enlightapp.data.local.datasource.CourseTypeDataSource
 import com.example.enlightapp.data.local.datasource.ModuleDataSource
 import com.example.enlightapp.data.local.datasource.UserCourseDataSource
 import com.example.enlightapp.data.local.datasource.UserModuleDataSource
+import com.example.enlightapp.data.mapper.toCourseModuleEntity
 import com.example.enlightapp.data.mapper.toDomain
 import com.example.enlightapp.data.mapper.toEntity
-import com.example.enlightapp.data.mapper.toModuleEntity
 import com.example.enlightapp.data.mapper.toUserModuleEntity
-import com.example.enlightapp.data.remote.api.CourseApi
 import com.example.enlightapp.data.remote.api.UserCourseApi
 import com.example.enlightapp.data.remote.dto.CourseDto
-import com.example.enlightapp.data.remote.dto.UserCourseModuleDto
 import com.example.enlightapp.domain.model.Course
 import com.example.enlightapp.domain.model.UserCourse
 import com.example.enlightapp.domain.model.UserCourseModule
@@ -25,7 +23,6 @@ import kotlinx.coroutines.flow.map
 
 class UserCourseRepositoryImpl(
     private val userCourseApi: UserCourseApi,
-    private val courseApi: CourseApi,
     private val courseDataSource: CourseDataSource,
     private val courseTypeDataSource: CourseTypeDataSource,
     private val moduleDataSource: ModuleDataSource,
@@ -106,7 +103,9 @@ class UserCourseRepositoryImpl(
 
         if (modules.isNotEmpty()) {
             moduleDataSource.insertAll(
-                modules.map { it.toModuleEntity(courseId) }
+                modules.map {
+                    it.toCourseModuleEntity(courseId)
+                }
             )
 
             modules.forEach { module ->
@@ -166,12 +165,10 @@ class UserCourseRepositoryImpl(
         courseId: Int,
         status: String
     ) {
-        val normalizedStatus = status.uppercase()
-
         userCourseApi.updateCourseStatus(
             userId = userId,
             courseId = courseId,
-            status = normalizedStatus
+            status = status
         )
 
         val userCourse = userCourseDataSource
@@ -180,9 +177,9 @@ class UserCourseRepositoryImpl(
             .firstOrNull { it.courseId == courseId }
 
         if (userCourse != null) {
-            userCourseDataSource.enroll(
+            userCourseDataSource.updateStatus(
                 userCourse.copy(
-                    status = normalizedStatus,
+                    status = status,
                     dirty = false
                 )
             )
@@ -197,13 +194,11 @@ class UserCourseRepositoryImpl(
         moduleId: Int,
         status: String
     ) {
-        val normalizedStatus = status.uppercase()
-
         userCourseApi.updateModuleStatus(
             userId = userId,
             courseId = courseId,
             moduleId = moduleId,
-            status = normalizedStatus
+            status = status
         )
 
         val userModule = userModuleDataSource
@@ -214,7 +209,7 @@ class UserCourseRepositoryImpl(
         if (userModule != null) {
             userModuleDataSource.updateStatus(
                 userModule.copy(
-                    status = normalizedStatus,
+                    status = status,
                     dirty = false
                 )
             )
@@ -223,7 +218,7 @@ class UserCourseRepositoryImpl(
                 com.example.enlightapp.data.local.entity.UserModuleEntity(
                     userId = userId,
                     moduleId = moduleId,
-                    status = normalizedStatus,
+                    status = status,
                     dirty = false
                 )
             )
