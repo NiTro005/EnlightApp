@@ -1,12 +1,13 @@
-
 package com.example.enlightapp
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
 import com.example.enlightapp.presentation.ui.navigation.AppNavigation
 import com.example.enlightapp.presentation.ui.theme.EnlightAppTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -15,8 +16,13 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
 
-        val appContainer = (application as EnlightApplication)
-            .appContainer
+        val appContainer = (application as EnlightApplication).appContainer
+
+        lifecycleScope.launch {
+            runCatching {
+                appContainer.userSession.initialize()
+            }
+        }
 
         setContent {
             EnlightAppTheme(

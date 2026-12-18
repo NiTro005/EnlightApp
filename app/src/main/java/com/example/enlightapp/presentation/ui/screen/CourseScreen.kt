@@ -1,6 +1,7 @@
 
 package com.example.enlightapp.presentation.ui.screen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +44,8 @@ import com.example.enlightapp.presentation.ui.screen.viewmodel.CourseViewModel
 
 @Composable
 fun CourseScreen(
-    viewModel: CourseViewModel
+    viewModel: CourseViewModel,
+    onCourseClick: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -302,7 +304,10 @@ fun CourseScreen(
                             items = filteredCourses,
                             key = { course -> course.id }
                         ) { course ->
-                            CourseCard(course = course)
+                            CourseCard(
+                                course = course,
+                                onClick = { onCourseClick(course.id) }
+                            )
                         }
                     }
 
@@ -325,10 +330,13 @@ fun CourseScreen(
 
 @Composable
 private fun CourseCard(
-    course: Course
+    course: Course,
+    onClick: () -> Unit
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface

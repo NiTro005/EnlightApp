@@ -1,4 +1,3 @@
-
 package com.example.enlightapp.di
 
 import android.content.Context
@@ -22,22 +21,15 @@ import com.example.enlightapp.domain.repository.AiRepository
 import com.example.enlightapp.domain.repository.CourseRepository
 import com.example.enlightapp.domain.repository.UserCourseRepository
 import com.example.enlightapp.domain.repository.UserRepository
+import com.example.enlightapp.domain.session.UserSession
 
 class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext
 
-    // -------------------------
-    // Local database
-    // -------------------------
-
     private val database: EnlightDatabase by lazy {
         EnlightDatabase.getDatabase(appContext)
     }
-
-    // -------------------------
-    // Local data sources
-    // -------------------------
 
     private val courseDataSource by lazy {
         CourseDataSourceImpl(database.courseDao())
@@ -63,17 +55,9 @@ class AppContainer(context: Context) {
         UserModuleDataSourceImpl(database.userModuleDao())
     }
 
-    // -------------------------
-    // Network client
-    // -------------------------
-
     private val httpClient by lazy {
         HttpClientFactory.create()
     }
-
-    // -------------------------
-    // Remote APIs
-    // -------------------------
 
     private val courseApi by lazy {
         CourseApi(httpClient)
@@ -91,10 +75,6 @@ class AppContainer(context: Context) {
         AiApi(httpClient)
     }
 
-    // -------------------------
-    // Repositories
-    // -------------------------
-
     val courseRepository: CourseRepository by lazy {
         CourseRepositoryImpl(
             courseApi = courseApi,
@@ -109,6 +89,10 @@ class AppContainer(context: Context) {
             userApi = userApi,
             userDataSource = userDataSource
         )
+    }
+
+    val userSession: UserSession by lazy {
+        UserSession(userRepository)
     }
 
     val userCourseRepository: UserCourseRepository by lazy {

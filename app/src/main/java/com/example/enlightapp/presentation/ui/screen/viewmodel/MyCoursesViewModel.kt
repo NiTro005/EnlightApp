@@ -32,46 +32,48 @@ class MyCoursesViewModel(
     private var isRefreshRunning = false
 
     init {
-        initializeUser()
+        initializeUserSession()
     }
 
-    private fun initializeUser() {
+    private fun initializeUserSession() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, isRefreshing = true, error = null) }
+            _uiState.update {
+                it.copy(isLoading = true, isRefreshing = true, error = null)
+            }
 
             try {
-                val user = userRepository.createDefaultUser()
+                // Получаем пользователя из единой сессии.
+                // Если он уже создан при запуске, новый запрос не выполняется.
+                val user = userRepository.getOrCreateDefaultUser()
                 currentUserId = user.id
 
-                viewModelScope.launch {
-                    userCourseRepository.observeUserCourses(user.id)
-                        .catch { exception ->
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    isRefreshing = false,
-                                    error = exception.message ?: "Не удалось получить список курсов"
-                                )
-                            }
+                userCourseRepository.observeUserCourses(user.id)
+                    .catch { exception ->
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                error = exception.message
+                                    ?: "Не удалось получить список курсов"
+                            )
                         }
-                        .collect { courses ->
-                            _uiState.update {
-                                it.copy(
-                                    courses = courses,
-                                    isLoading = false,
-                                    error = null
-                                )
-                            }
+                    }
+                    .collect { courses ->
+                        _uiState.update {
+                            it.copy(
+                                courses = courses,
+                                isLoading = false,
+                                error = null
+                            )
                         }
-                }
-
-                refreshCourses()
+                    }
             } catch (exception: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        error = exception.message ?: "Не удалось загрузить твои курсы"
+                        error = exception.message
+                            ?: "Не удалось загрузить твои курсы"
                     )
                 }
             }
@@ -80,14 +82,12 @@ class MyCoursesViewModel(
 
     fun refreshCourses() {
         val userId = currentUserId
-        if (userId == null) {
-            if (!_uiState.value.isRefreshing) initializeUser()
-            return
-        }
-        if (isRefreshRunning) return
+
+        if (userId == null || isRefreshRunning) return
 
         viewModelScope.launch {
             isRefreshRunning = true
+
             _uiState.update {
                 it.copy(
                     isLoading = it.courses.isEmpty(),
@@ -98,15 +98,21 @@ class MyCoursesViewModel(
 
             try {
                 userCourseRepository.refreshUserCourses(userId)
+
                 _uiState.update {
-                    it.copy(isLoading = false, isRefreshing = false, error = null)
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        error = null
+                    )
                 }
             } catch (exception: Exception) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        error = exception.message ?: "Не удалось обновить список курсов"
+                        error = exception.message
+                            ?: "Не удалось обновить список курсов"
                     )
                 }
             } finally {

@@ -15,4 +15,7 @@ interface UserDao {
 
     @Query("SELECT * FROM user WHERE userId = :userId LIMIT 1")
     fun getUser(userId: Int): Flow<UserEntity?>
+
+    @Query("SELECT * FROM user ORDER BY userId LIMIT 1")
+    suspend fun getFirstUser(): UserEntity?
 }

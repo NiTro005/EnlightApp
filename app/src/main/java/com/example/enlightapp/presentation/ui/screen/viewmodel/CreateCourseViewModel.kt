@@ -1,11 +1,9 @@
-
 package com.example.enlightapp.presentation.ui.screen.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.enlightapp.domain.model.Course
 import com.example.enlightapp.domain.repository.AiRepository
-import com.example.enlightapp.domain.repository.UserRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,16 +18,14 @@ data class CreateCourseUiState(
 
 class CreateCourseViewModel(
     private val aiRepository: AiRepository,
-    private val userRepository: UserRepository
+    private val userRepository: com.example.enlightapp.domain.repository.UserRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CreateCourseUiState())
     val uiState: StateFlow<CreateCourseUiState> = _uiState.asStateFlow()
 
     fun generateCourse(goalText: String) {
-        if (goalText.isBlank() || _uiState.value.isGenerating) {
-            return
-        }
+        if (goalText.isBlank() || _uiState.value.isGenerating) return
 
         viewModelScope.launch {
             _uiState.update {
@@ -41,10 +37,9 @@ class CreateCourseViewModel(
             }
 
             try {
-                // Получаем пользователя и его ID.
-                val user = userRepository.createDefaultUser()
+                // Используем единый ID текущей сессии.
+                val user = userRepository.getOrCreateDefaultUser()
 
-                // Генерируем курс по запросу пользователя.
                 val course = aiRepository.generateCourse(
                     userId = user.id,
                     goalText = goalText.trim()

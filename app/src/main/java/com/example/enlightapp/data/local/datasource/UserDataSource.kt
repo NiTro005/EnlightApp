@@ -8,6 +8,8 @@ interface UserDataSource {
     suspend fun insert(user: UserEntity)
 
     fun getUser(userId: Int): Flow<UserEntity?>
+
+    suspend fun getFirstUser(): UserEntity?
 }
 
 class UserDataSourceImpl(
@@ -20,5 +22,9 @@ class UserDataSourceImpl(
 
     override fun getUser(userId: Int): Flow<UserEntity?> {
         return dao.getUser(userId)
+    }
+
+    override suspend fun getFirstUser(): UserEntity? {
+        return dao.getFirstUser()
     }
 }

@@ -7,5 +7,5 @@ interface UserRepository {
 
     fun observeUser(userId: Int): Flow<User?>
 
-    suspend fun createDefaultUser(): User
+    suspend fun getOrCreateDefaultUser(): User
 }

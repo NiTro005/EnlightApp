@@ -8,11 +8,15 @@ import com.example.enlightapp.domain.model.User
 import com.example.enlightapp.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class UserRepositoryImpl(
     private val userApi: UserApi,
     private val userDataSource: UserDataSource
 ) : UserRepository {
+
+    private val creationMutex = Mutex()
 
     override fun observeUser(userId: Int): Flow<User?> {
         return userDataSource.getUser(userId).map { user ->
@@ -20,12 +24,21 @@ class UserRepositoryImpl(
         }
     }
 
-    override suspend fun createDefaultUser(): User {
-        val userDto = userApi.getDefaultUser()
+    override suspend fun getOrCreateDefaultUser(): User {
+        return creationMutex.withLock {
+            val localUser = userDataSource.getFirstUser()
 
-        val userEntity = userDto.toEntity()
-        userDataSource.insert(userEntity)
+            if (localUser != null) {
+                return@withLock localUser.toDomain()
+            }
 
-        return userEntity.toDomain()
+            // При первом запуске получаем гостевого пользователя с сервера.
+            val userDto = userApi.getDefaultUser()
+            val userEntity = userDto.toEntity()
+
+            userDataSource.insert(userEntity)
+
+            userEntity.toDomain()
+        }
     }
 }
