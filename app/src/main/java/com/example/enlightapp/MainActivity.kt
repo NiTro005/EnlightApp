@@ -24,7 +24,9 @@ class MainActivity : ComponentActivity() {
                 dynamicColor = false
             ) {
                 AppNavigation(
-                    courseRepository = appContainer.courseRepository
+                    courseRepository = appContainer.courseRepository,
+                    userRepository = appContainer.userRepository,
+                    userCourseRepository = appContainer.userCourseRepository
                 )
             }
         }

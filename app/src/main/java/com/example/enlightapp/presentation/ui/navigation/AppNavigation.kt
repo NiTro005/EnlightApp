@@ -31,8 +31,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.enlightapp.di.AppViewModelFactory
 import com.example.enlightapp.domain.repository.CourseRepository
+import com.example.enlightapp.domain.repository.UserCourseRepository
+import com.example.enlightapp.domain.repository.UserRepository
 import com.example.enlightapp.presentation.ui.screen.CourseScreen
+import com.example.enlightapp.presentation.ui.screen.MyCoursesScreen
 import com.example.enlightapp.presentation.ui.screen.viewmodel.CourseViewModel
+import com.example.enlightapp.presentation.ui.screen.viewmodel.MyCoursesViewModel
 
 private object AppRoutes {
     const val HOME = "home"
@@ -66,7 +70,9 @@ private val bottomNavigationItems = listOf(
 
 @Composable
 fun AppNavigation(
-    courseRepository: CourseRepository
+    courseRepository: CourseRepository,
+    userRepository: UserRepository,
+    userCourseRepository: UserCourseRepository
 ) {
     val navController = rememberNavController()
 
@@ -144,10 +150,18 @@ fun AppNavigation(
             }
 
             composable(AppRoutes.MY_COURSES) {
-                PlaceholderScreen(
-                    title = "Мои курсы",
-                    description = "Здесь будут отображаться твои курсы и прогресс обучения"
+                val myCoursesViewModel: MyCoursesViewModel = viewModel(
+                    factory = AppViewModelFactory(
+                        MyCoursesViewModel::class.java
+                    ) {
+                        MyCoursesViewModel(
+                            userRepository = userRepository,
+                            userCourseRepository = userCourseRepository
+                        )
+                    }
                 )
+
+                MyCoursesScreen(viewModel = myCoursesViewModel)
             }
         }
     }

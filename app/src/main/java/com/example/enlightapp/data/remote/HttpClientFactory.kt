@@ -1,3 +1,4 @@
+
 package com.example.enlightapp.data.remote
 
 import io.ktor.client.HttpClient
@@ -46,9 +47,9 @@ object HttpClientFactory {
             }
 
             install(HttpTimeout) {
-                requestTimeoutMillis = 30_000
+                requestTimeoutMillis = 120_000
                 connectTimeoutMillis = 30_000
-                socketTimeoutMillis = 30_000
+                socketTimeoutMillis = 120_000
             }
 
             defaultRequest {

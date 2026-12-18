@@ -73,6 +73,8 @@ dependencies {
     implementation(libs.ktor.client.logging)
     implementation(libs.ktor.serialization)
 
+    implementation("androidx.compose.material:material-icons-extended")
+
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.androidx.room.runtime)
