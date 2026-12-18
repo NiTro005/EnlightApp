@@ -1,3 +1,4 @@
+
 package com.example.enlightapp
 
 import android.os.Bundle
@@ -32,7 +33,8 @@ class MainActivity : ComponentActivity() {
                 AppNavigation(
                     courseRepository = appContainer.courseRepository,
                     userRepository = appContainer.userRepository,
-                    userCourseRepository = appContainer.userCourseRepository
+                    userCourseRepository = appContainer.userCourseRepository,
+                    aiRepository = appContainer.aiRepository
                 )
             }
         }

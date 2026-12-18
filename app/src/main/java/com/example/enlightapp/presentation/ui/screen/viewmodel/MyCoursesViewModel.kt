@@ -1,3 +1,4 @@
+
 package com.example.enlightapp.presentation.ui.screen.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -5,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.enlightapp.domain.model.UserCourse
 import com.example.enlightapp.domain.repository.UserCourseRepository
 import com.example.enlightapp.domain.repository.UserRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,9 +28,12 @@ class MyCoursesViewModel(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MyCoursesUiState())
-    val uiState: StateFlow<MyCoursesUiState> = _uiState.asStateFlow()
+
+    val uiState: StateFlow<MyCoursesUiState> =
+        _uiState.asStateFlow()
 
     private var currentUserId: Int? = null
+
     private var isRefreshRunning = false
 
     init {
@@ -36,19 +41,40 @@ class MyCoursesViewModel(
     }
 
     private fun initializeUserSession() {
+
         viewModelScope.launch {
+
             _uiState.update {
-                it.copy(isLoading = true, isRefreshing = true, error = null)
+                it.copy(
+                    isLoading = true,
+                    isRefreshing = true,
+                    error = null
+                )
             }
 
             try {
-                // Получаем пользователя из единой сессии.
-                // Если он уже создан при запуске, новый запрос не выполняется.
+
+                // Получаем текущего пользователя.
+
                 val user = userRepository.getOrCreateDefaultUser()
+
                 currentUserId = user.id
 
-                userCourseRepository.observeUserCourses(user.id)
+                // Загружаем актуальные курсы с сервера.
+                // Локальные данные при этом продолжают отображаться.
+
+                refreshCourses()
+
+                // Наблюдаем за локальной базой Room.
+
+                userCourseRepository
+                    .observeUserCourses(user.id)
                     .catch { exception ->
+
+                        if (exception is CancellationException) {
+                            throw exception
+                        }
+
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
@@ -59,15 +85,21 @@ class MyCoursesViewModel(
                         }
                     }
                     .collect { courses ->
+
                         _uiState.update {
                             it.copy(
                                 courses = courses,
-                                isLoading = false,
-                                error = null
+                                isLoading = false
                             )
                         }
                     }
+
+            } catch (exception: CancellationException) {
+
+                throw exception
+
             } catch (exception: Exception) {
+
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -81,11 +113,13 @@ class MyCoursesViewModel(
     }
 
     fun refreshCourses() {
-        val userId = currentUserId
 
-        if (userId == null || isRefreshRunning) return
+        val userId = currentUserId ?: return
+
+        if (isRefreshRunning) return
 
         viewModelScope.launch {
+
             isRefreshRunning = true
 
             _uiState.update {
@@ -97,6 +131,7 @@ class MyCoursesViewModel(
             }
 
             try {
+
                 userCourseRepository.refreshUserCourses(userId)
 
                 _uiState.update {
@@ -106,7 +141,13 @@ class MyCoursesViewModel(
                         error = null
                     )
                 }
+
+            } catch (exception: CancellationException) {
+
+                throw exception
+
             } catch (exception: Exception) {
+
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -115,7 +156,9 @@ class MyCoursesViewModel(
                             ?: "Не удалось обновить список курсов"
                     )
                 }
+
             } finally {
+
                 isRefreshRunning = false
             }
         }

@@ -1,8 +1,6 @@
+
 package com.example.enlightapp.presentation.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -14,14 +12,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -31,17 +26,21 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.enlightapp.di.AppViewModelFactory
+import com.example.enlightapp.domain.repository.AiRepository
 import com.example.enlightapp.domain.repository.CourseRepository
 import com.example.enlightapp.domain.repository.UserCourseRepository
 import com.example.enlightapp.domain.repository.UserRepository
 import com.example.enlightapp.presentation.ui.screen.CourseDetailsScreen
 import com.example.enlightapp.presentation.ui.screen.CourseScreen
+import com.example.enlightapp.presentation.ui.screen.CreateCourseScreen
 import com.example.enlightapp.presentation.ui.screen.MyCoursesScreen
 import com.example.enlightapp.presentation.ui.screen.viewmodel.CourseDetailsViewModel
 import com.example.enlightapp.presentation.ui.screen.viewmodel.CourseViewModel
+import com.example.enlightapp.presentation.ui.screen.viewmodel.CreateCourseViewModel
 import com.example.enlightapp.presentation.ui.screen.viewmodel.MyCoursesViewModel
 
 private object AppRoutes {
+
     const val HOME = "home"
     const val CREATE_COURSE = "create_course"
     const val MY_COURSES = "my_courses"
@@ -57,79 +56,140 @@ private data class BottomNavigationItem(
 )
 
 private val bottomNavigationItems = listOf(
-    BottomNavigationItem(AppRoutes.CREATE_COURSE, "Создать курс", Icons.Filled.Add),
-    BottomNavigationItem(AppRoutes.HOME, "Главная", Icons.Filled.Home),
-    BottomNavigationItem(AppRoutes.MY_COURSES, "Мои курсы", Icons.Filled.Menu)
+    BottomNavigationItem(
+        AppRoutes.CREATE_COURSE,
+        "Создать курс",
+        Icons.Filled.Add
+    ),
+    BottomNavigationItem(
+        AppRoutes.HOME,
+        "Главная",
+        Icons.Filled.Home
+    ),
+    BottomNavigationItem(
+        AppRoutes.MY_COURSES,
+        "Мои курсы",
+        Icons.Filled.Menu
+    )
 )
 
 @Composable
 fun AppNavigation(
     courseRepository: CourseRepository,
     userRepository: UserRepository,
-    userCourseRepository: UserCourseRepository
+    userCourseRepository: UserCourseRepository,
+    aiRepository: AiRepository
 ) {
+
     val navController = rememberNavController()
+
     val backStackEntry by navController.currentBackStackEntryAsState()
+
     val currentRoute = backStackEntry?.destination?.route
-    val isCourseDetails = currentRoute?.startsWith("course_details/") == true
+
+    val isCourseDetails =
+        currentRoute?.startsWith("course_details/") == true
 
     Scaffold(
         bottomBar = {
+
             if (!isCourseDetails) {
+
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
+
                     bottomNavigationItems.forEach { item ->
+
                         NavigationBarItem(
                             selected = currentRoute == item.route,
+
                             onClick = {
-                                navController.navigate(item.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
+                                if (currentRoute != item.route) {
+                                    navController.navigate(item.route) {
+                                        popUpTo(AppRoutes.HOME) {
+                                            inclusive = false
+                                        }
+
+                                        launchSingleTop = true
                                     }
-                                    launchSingleTop = true
-                                    restoreState = true
                                 }
                             },
+
                             icon = {
-                                Icon(imageVector = item.icon, contentDescription = item.title)
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = item.title
+                                )
                             },
-                            label = { Text(item.title) },
+
+                            label = {
+                                Text(item.title)
+                            },
+
                             alwaysShowLabel = true
                         )
                     }
                 }
             }
         }
+
     ) { innerPadding ->
+
         NavHost(
             navController = navController,
             startDestination = AppRoutes.HOME,
-            modifier = Modifier.fillMaxSize().padding(innerPadding)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         ) {
+
+            // Главная страница
+
             composable(AppRoutes.HOME) {
+
                 val courseViewModel: CourseViewModel = viewModel(
-                    factory = AppViewModelFactory(CourseViewModel::class.java) {
-                        CourseViewModel(courseRepository = courseRepository)
+                    factory = AppViewModelFactory(
+                        CourseViewModel::class.java
+                    ) {
+                        CourseViewModel(
+                            courseRepository = courseRepository
+                        )
                     }
                 )
+
                 CourseScreen(
                     viewModel = courseViewModel,
                     onCourseClick = { courseId ->
-                        navController.navigate(AppRoutes.courseDetails(courseId))
+
+                        navController.navigate(
+                            AppRoutes.courseDetails(courseId)
+                        )
                     }
                 )
             }
 
+            // Детальная информация о курсе
+
             composable(
                 route = AppRoutes.COURSE_DETAILS,
-                arguments = listOf(navArgument("courseId") { type = NavType.IntType })
+                arguments = listOf(
+                    navArgument("courseId") {
+                        type = NavType.IntType
+                    }
+                )
             ) { entry ->
-                val courseId = requireNotNull(entry.arguments?.getInt("courseId"))
+
+                val courseId = requireNotNull(
+                    entry.arguments?.getInt("courseId")
+                )
+
                 val detailsViewModel: CourseDetailsViewModel = viewModel(
                     key = "course_details_$courseId",
-                    factory = AppViewModelFactory(CourseDetailsViewModel::class.java) {
+                    factory = AppViewModelFactory(
+                        CourseDetailsViewModel::class.java
+                    ) {
                         CourseDetailsViewModel(
                             courseId = courseId,
                             courseRepository = courseRepository,
@@ -138,9 +198,14 @@ fun AppNavigation(
                         )
                     }
                 )
+
                 CourseDetailsScreen(
                     viewModel = detailsViewModel,
-                    onBackClick = { navController.popBackStack() },
+
+                    onBackClick = {
+                        navController.popBackStack()
+                    },
+
                     onOpenCourse = {
                         navController.navigate(AppRoutes.MY_COURSES) {
                             launchSingleTop = true
@@ -149,50 +214,43 @@ fun AppNavigation(
                 )
             }
 
+            // Создание курса с помощью AI
+
             composable(AppRoutes.CREATE_COURSE) {
-                PlaceholderScreen(
-                    title = "Создать курс",
-                    description = "Здесь появится создание курса с помощью AI"
+
+                val createCourseViewModel: CreateCourseViewModel = viewModel(
+                    factory = AppViewModelFactory(
+                        CreateCourseViewModel::class.java
+                    ) {
+                        CreateCourseViewModel(
+                            aiRepository = aiRepository,
+                            userRepository = userRepository
+                        )
+                    }
+                )
+
+                CreateCourseScreen(
+                    viewModel = createCourseViewModel
                 )
             }
 
+            // Мои курсы
+
             composable(AppRoutes.MY_COURSES) {
+
                 val myCoursesViewModel: MyCoursesViewModel = viewModel(
-                    factory = AppViewModelFactory(MyCoursesViewModel::class.java) {
+                    factory = AppViewModelFactory(
+                        MyCoursesViewModel::class.java
+                    ) {
                         MyCoursesViewModel(
                             userRepository = userRepository,
                             userCourseRepository = userCourseRepository
                         )
                     }
                 )
-                MyCoursesScreen(viewModel = myCoursesViewModel)
-            }
-        }
-    }
-}
 
-@Composable
-private fun PlaceholderScreen(
-    title: String,
-    description: String
-) {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(title, style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                MyCoursesScreen(
+                    viewModel = myCoursesViewModel
                 )
             }
         }
