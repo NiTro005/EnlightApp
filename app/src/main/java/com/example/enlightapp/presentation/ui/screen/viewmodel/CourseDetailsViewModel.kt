@@ -1,24 +1,27 @@
-
 package com.example.enlightapp.presentation.ui.screen.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.enlightapp.domain.model.Course
 import com.example.enlightapp.domain.model.CourseModule
+import com.example.enlightapp.domain.model.UserCourseModule
 import com.example.enlightapp.domain.repository.CourseRepository
 import com.example.enlightapp.domain.repository.UserCourseRepository
 import com.example.enlightapp.domain.repository.UserRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class CourseDetailsUiState(
     val course: Course? = null,
     val modules: List<CourseModule> = emptyList(),
+    val userModules: List<UserCourseModule> = emptyList(),
     val isEnrolled: Boolean = false,
     val isLoading: Boolean = true,
     val isEnrolling: Boolean = false,
@@ -37,15 +40,21 @@ class CourseDetailsViewModel(
     val uiState: StateFlow<CourseDetailsUiState> = _uiState.asStateFlow()
 
     private var currentUserId: Int? = null
+    private var loadJob: Job? = null
 
     init {
         loadCourse()
     }
 
     private fun loadCourse() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+
+        loadJob = viewModelScope.launch {
             _uiState.update {
-                it.copy(isLoading = true, error = null)
+                it.copy(
+                    isLoading = true,
+                    error = null
+                )
             }
 
             try {
@@ -71,24 +80,21 @@ class CourseDetailsViewModel(
 
                 launch {
                     courseRepository.observeCourseModules(courseId)
-                        .collect { modules ->
+                        .catch { exception ->
                             _uiState.update {
                                 it.copy(
-                                    modules = modules.sortedBy(CourseModule::serialNumber)
+                                    error = exception.message
+                                        ?: "Не удалось загрузить модули курса"
                                 )
                             }
                         }
-                }
-
-                launch {
-                    userCourseRepository.observeUserCourses(user.id)
-                        .collect { userCourses ->
-                            val enrolled = userCourses.any {
-                                it.course.id == courseId
-                            }
-
+                        .collect { modules ->
                             _uiState.update {
-                                it.copy(isEnrolled = enrolled)
+                                it.copy(
+                                    modules = modules.sortedBy(
+                                        CourseModule::serialNumber
+                                    )
+                                )
                             }
                         }
                 }
@@ -97,8 +103,49 @@ class CourseDetailsViewModel(
                 courseRepository.refreshCourseModules(courseId)
                 userCourseRepository.refreshUserCourses(user.id)
 
+                val enrolled = userCourseRepository
+                    .observeUserCourses(user.id)
+                    .first()
+                    .any { it.course.id == courseId }
+
                 _uiState.update {
-                    it.copy(isLoading = false, error = null)
+                    it.copy(isEnrolled = enrolled)
+                }
+
+                if (enrolled) {
+                    launch {
+                        userCourseRepository
+                            .observeUserCourseModules(user.id, courseId)
+                            .catch { exception ->
+                                _uiState.update {
+                                    it.copy(
+                                        error = exception.message
+                                            ?: "Не удалось загрузить статусы модулей"
+                                    )
+                                }
+                            }
+                            .collect { modules ->
+                                _uiState.update {
+                                    it.copy(
+                                        userModules = modules.sortedBy {
+                                            it.module.serialNumber
+                                        }
+                                    )
+                                }
+                            }
+                    }
+
+                    userCourseRepository.refreshUserCourseModules(
+                        userId = user.id,
+                        courseId = courseId
+                    )
+                }
+
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = null
+                    )
                 }
 
             } catch (exception: Exception) {
@@ -120,7 +167,9 @@ class CourseDetailsViewModel(
             userId == null ||
             _uiState.value.isEnrolled ||
             _uiState.value.isEnrolling
-        ) return
+        ) {
+            return
+        }
 
         viewModelScope.launch {
             _uiState.update {
@@ -132,10 +181,16 @@ class CourseDetailsViewModel(
             }
 
             try {
-                userCourseRepository.enrollOnCourse(userId, courseId)
+                userCourseRepository.enrollOnCourse(
+                    userId = userId,
+                    courseId = courseId
+                )
 
-                // Обновляем локальное состояние и список курсов пользователя.
                 userCourseRepository.refreshUserCourses(userId)
+                userCourseRepository.refreshUserCourseModules(
+                    userId = userId,
+                    courseId = courseId
+                )
 
                 _uiState.update {
                     it.copy(
@@ -145,12 +200,48 @@ class CourseDetailsViewModel(
                     )
                 }
 
+                loadCourse()
+
             } catch (exception: Exception) {
                 _uiState.update {
                     it.copy(
                         isEnrolling = false,
                         error = exception.message
                             ?: "Не удалось записаться на курс"
+                    )
+                }
+            }
+        }
+    }
+
+    fun markModuleAsInProgress(moduleId: Int) {
+        val userId = currentUserId ?: return
+
+        val module = _uiState.value.userModules
+            .firstOrNull { it.module.id == moduleId }
+            ?: return
+
+        if (module.status != "AVAILABLE") return
+
+        viewModelScope.launch {
+            try {
+                userCourseRepository.updateModuleStatus(
+                    userId = userId,
+                    courseId = courseId,
+                    moduleId = moduleId,
+                    status = "IN_PROGRESS"
+                )
+
+                userCourseRepository.refreshUserCourseModules(
+                    userId = userId,
+                    courseId = courseId
+                )
+
+            } catch (exception: Exception) {
+                _uiState.update {
+                    it.copy(
+                        error = exception.message
+                            ?: "Не удалось обновить статус модуля"
                     )
                 }
             }

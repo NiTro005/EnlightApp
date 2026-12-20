@@ -1,4 +1,3 @@
-
 package com.example.enlightapp.presentation.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +13,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,6 +34,7 @@ import com.example.enlightapp.domain.repository.UserRepository
 import com.example.enlightapp.presentation.ui.screen.CourseDetailsScreen
 import com.example.enlightapp.presentation.ui.screen.CourseScreen
 import com.example.enlightapp.presentation.ui.screen.CreateCourseScreen
+import com.example.enlightapp.presentation.ui.screen.ModuleDetailsScreen
 import com.example.enlightapp.presentation.ui.screen.MyCoursesScreen
 import com.example.enlightapp.presentation.ui.screen.viewmodel.CourseDetailsViewModel
 import com.example.enlightapp.presentation.ui.screen.viewmodel.CourseViewModel
@@ -44,9 +46,16 @@ private object AppRoutes {
     const val HOME = "home"
     const val CREATE_COURSE = "create_course"
     const val MY_COURSES = "my_courses"
-    const val COURSE_DETAILS = "course_details/{courseId}"
 
-    fun courseDetails(courseId: Int) = "course_details/$courseId"
+    const val COURSE_DETAILS = "course_details/{courseId}"
+    const val MODULE_DETAILS =
+        "course_details/{courseId}/module/{moduleId}"
+
+    fun courseDetails(courseId: Int) =
+        "course_details/$courseId"
+
+    fun moduleDetails(courseId: Int, moduleId: Int) =
+        "course_details/$courseId/module/$moduleId"
 }
 
 private data class BottomNavigationItem(
@@ -80,11 +89,9 @@ fun AppNavigation(
     userCourseRepository: UserCourseRepository,
     aiRepository: AiRepository
 ) {
-
     val navController = rememberNavController()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
-
     val currentRoute = backStackEntry?.destination?.route
 
     val isCourseDetails =
@@ -92,49 +99,43 @@ fun AppNavigation(
 
     Scaffold(
         bottomBar = {
-
             if (!isCourseDetails) {
-
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
-
                     bottomNavigationItems.forEach { item ->
-
                         NavigationBarItem(
                             selected = currentRoute == item.route,
-
                             onClick = {
                                 if (currentRoute != item.route) {
                                     navController.navigate(item.route) {
-                                        popUpTo(AppRoutes.HOME) {
-                                            inclusive = false
+                                        popUpTo(
+                                            navController.graph.findStartDestination().id
+                                        ) {
+                                            saveState = true
                                         }
 
                                         launchSingleTop = true
+                                        restoreState = true
                                     }
                                 }
                             },
-
                             icon = {
                                 Icon(
                                     imageVector = item.icon,
                                     contentDescription = item.title
                                 )
                             },
-
                             label = {
                                 Text(item.title)
                             },
-
                             alwaysShowLabel = true
                         )
                     }
                 }
             }
         }
-
     ) { innerPadding ->
 
         NavHost(
@@ -145,10 +146,7 @@ fun AppNavigation(
                 .padding(innerPadding)
         ) {
 
-            // Главная страница
-
             composable(AppRoutes.HOME) {
-
                 val courseViewModel: CourseViewModel = viewModel(
                     factory = AppViewModelFactory(
                         CourseViewModel::class.java
@@ -162,15 +160,12 @@ fun AppNavigation(
                 CourseScreen(
                     viewModel = courseViewModel,
                     onCourseClick = { courseId ->
-
                         navController.navigate(
                             AppRoutes.courseDetails(courseId)
                         )
                     }
                 )
             }
-
-            // Детальная информация о курсе
 
             composable(
                 route = AppRoutes.COURSE_DETAILS,
@@ -186,6 +181,7 @@ fun AppNavigation(
                 )
 
                 val detailsViewModel: CourseDetailsViewModel = viewModel(
+                    viewModelStoreOwner = entry,
                     key = "course_details_$courseId",
                     factory = AppViewModelFactory(
                         CourseDetailsViewModel::class.java
@@ -201,23 +197,75 @@ fun AppNavigation(
 
                 CourseDetailsScreen(
                     viewModel = detailsViewModel,
-
                     onBackClick = {
                         navController.popBackStack()
                     },
-
-                    onOpenCourse = {
-                        navController.navigate(AppRoutes.MY_COURSES) {
-                            launchSingleTop = true
-                        }
+                    onModuleClick = { moduleId ->
+                        navController.navigate(
+                            AppRoutes.moduleDetails(
+                                courseId = courseId,
+                                moduleId = moduleId
+                            )
+                        )
                     }
                 )
             }
 
-            // Создание курса с помощью AI
+            composable(
+                route = AppRoutes.MODULE_DETAILS,
+                arguments = listOf(
+                    navArgument("courseId") {
+                        type = NavType.IntType
+                    },
+                    navArgument("moduleId") {
+                        type = NavType.IntType
+                    }
+                )
+            ) { entry ->
+
+                val courseId = requireNotNull(
+                    entry.arguments?.getInt("courseId")
+                )
+
+                val moduleId = requireNotNull(
+                    entry.arguments?.getInt("moduleId")
+                )
+
+                val courseDetailsEntry = remember(entry) {
+                    navController.getBackStackEntry(
+                        AppRoutes.courseDetails(courseId)
+                    )
+                }
+
+                val detailsViewModel: CourseDetailsViewModel = viewModel(
+                    viewModelStoreOwner = courseDetailsEntry,
+                    key = "course_details_$courseId",
+                    factory = AppViewModelFactory(
+                        CourseDetailsViewModel::class.java
+                    ) {
+                        CourseDetailsViewModel(
+                            courseId = courseId,
+                            courseRepository = courseRepository,
+                            userRepository = userRepository,
+                            userCourseRepository = userCourseRepository
+                        )
+                    }
+                )
+
+                val uiState by detailsViewModel.uiState.collectAsState()
+
+                val selectedModule = uiState.userModules
+                    .firstOrNull { it.module.id == moduleId }
+
+                ModuleDetailsScreen(
+                    userModule = selectedModule,
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
 
             composable(AppRoutes.CREATE_COURSE) {
-
                 val createCourseViewModel: CreateCourseViewModel = viewModel(
                     factory = AppViewModelFactory(
                         CreateCourseViewModel::class.java
@@ -234,10 +282,7 @@ fun AppNavigation(
                 )
             }
 
-            // Мои курсы
-
             composable(AppRoutes.MY_COURSES) {
-
                 val myCoursesViewModel: MyCoursesViewModel = viewModel(
                     factory = AppViewModelFactory(
                         MyCoursesViewModel::class.java
@@ -250,7 +295,12 @@ fun AppNavigation(
                 )
 
                 MyCoursesScreen(
-                    viewModel = myCoursesViewModel
+                    viewModel = myCoursesViewModel,
+                    onCourseClick = { courseId ->
+                        navController.navigate(
+                            AppRoutes.courseDetails(courseId)
+                        )
+                    }
                 )
             }
         }

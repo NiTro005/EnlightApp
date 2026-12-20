@@ -1,3 +1,4 @@
+
 package com.example.enlightapp.presentation.ui.screen
 
 import androidx.compose.foundation.background
@@ -61,10 +62,15 @@ private enum class CourseFilter(val title: String) {
 
 @Composable
 fun MyCoursesScreen(
-    viewModel: MyCoursesViewModel
+    viewModel: MyCoursesViewModel,
+    onCourseClick: (Int) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var selectedFilter by rememberSaveable { mutableStateOf(CourseFilter.ALL.name) }
+
+    var selectedFilter by rememberSaveable {
+        mutableStateOf(CourseFilter.ALL.name)
+    }
+
     val filter = CourseFilter.valueOf(selectedFilter)
 
     val filteredCourses = uiState.courses.filter { course ->
@@ -81,31 +87,40 @@ fun MyCoursesScreen(
     ) {
         when {
             uiState.isLoading && uiState.courses.isEmpty() -> LoadingState()
+
             uiState.error != null && uiState.courses.isEmpty() -> EmptyState(
                 title = "Не удалось загрузить курсы",
                 description = uiState.error.orEmpty(),
                 buttonText = "Повторить",
                 onClick = viewModel::refreshCourses
             )
+
             uiState.courses.isEmpty() -> EmptyState(
                 title = "Пока здесь пусто",
                 description = "Запишись на понравившийся курс на главной странице — он появится здесь.",
                 buttonText = "Обновить",
                 onClick = viewModel::refreshCourses
             )
+
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 22.dp),
+                    contentPadding = PaddingValues(
+                        horizontal = 20.dp,
+                        vertical = 22.dp
+                    ),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             Text(
                                 text = "Мои курсы",
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold
                             )
+
                             Text(
                                 text = "Твой путь к новым знаниям",
                                 style = MaterialTheme.typography.bodyLarge,
@@ -114,16 +129,21 @@ fun MyCoursesScreen(
                         }
                     }
 
-                    item { ProfilePlaceholder() }
+                    item {
+                        ProfilePlaceholder()
+                    }
 
                     item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             SummaryCard(
                                 modifier = Modifier.weight(1f),
                                 value = uiState.courses.size.toString(),
                                 label = "Моих курсов",
                                 icon = Icons.Default.Menu
                             )
+
                             SummaryCard(
                                 modifier = Modifier.weight(1f),
                                 value = uiState.courses.count(::isCompleted).toString(),
@@ -145,6 +165,7 @@ fun MyCoursesScreen(
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
+
                             if (uiState.isRefreshing) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(18.dp),
@@ -152,20 +173,31 @@ fun MyCoursesScreen(
                                     color = AccentPurple
                                 )
                             } else {
-                                IconButton(onClick = viewModel::refreshCourses) {
-                                    Icon(Icons.Default.Refresh, contentDescription = "Обновить")
+                                IconButton(
+                                    onClick = viewModel::refreshCourses
+                                ) {
+                                    Icon(
+                                        Icons.Default.Refresh,
+                                        contentDescription = "Обновить"
+                                    )
                                 }
                             }
                         }
                     }
 
                     item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             CourseFilter.values().forEach { option ->
                                 FilterChip(
                                     selected = filter == option,
-                                    onClick = { selectedFilter = option.name },
-                                    label = { Text(option.title) }
+                                    onClick = {
+                                        selectedFilter = option.name
+                                    },
+                                    label = {
+                                        Text(option.title)
+                                    }
                                 )
                             }
                         }
@@ -180,8 +212,16 @@ fun MyCoursesScreen(
                             )
                         }
                     } else {
-                        items(filteredCourses, key = { it.course.id }) { userCourse ->
-                            UserCourseCard(userCourse)
+                        items(
+                            items = filteredCourses,
+                            key = { it.course.id }
+                        ) { userCourse ->
+                            UserCourseCard(
+                                userCourse = userCourse,
+                                onClick = {
+                                    onCourseClick(userCourse.course.id)
+                                }
+                            )
                         }
                     }
 
@@ -205,7 +245,9 @@ private fun ProfilePlaceholder() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBackground)
+        colors = CardDefaults.cardColors(
+            containerColor = CardBackground
+        )
     ) {
         Row(
             modifier = Modifier.padding(18.dp),
@@ -213,13 +255,30 @@ private fun ProfilePlaceholder() {
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Box(
-                modifier = Modifier.size(48.dp).background(Color(0xFF30283F), CircleShape),
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(
+                        Color(0xFF30283F),
+                        CircleShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Person, contentDescription = null, tint = AccentPurple)
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = null,
+                    tint = AccentPurple
+                )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Мой профиль", fontWeight = FontWeight.SemiBold)
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    "Мой профиль",
+                    fontWeight = FontWeight.SemiBold
+                )
+
                 Text(
                     "Здесь появятся твоя статистика и серия занятий",
                     style = MaterialTheme.typography.bodySmall,
@@ -241,48 +300,104 @@ private fun SummaryCard(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBackground)
+        colors = CardDefaults.cardColors(
+            containerColor = CardBackground
+        )
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = accent)
-            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MutedText)
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = accent
+            )
+
+            Text(
+                value,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MutedText
+            )
         }
     }
 }
 
 @Composable
-private fun UserCourseCard(userCourse: UserCourse) {
+private fun UserCourseCard(
+    userCourse: UserCourse,
+    onClick: () -> Unit
+) {
     val course = userCourse.course
     val progress = userCourse.progress.coerceIn(0, 100)
     val completed = isCompleted(userCourse)
-    val statusText = if (completed) "Завершён" else if (progress > 0) "В процессе" else "Не начат"
-    val statusColor = if (completed) Color(0xFF78D6A0) else AccentPurple
+
+    val statusText = when {
+        completed -> "Завершён"
+        progress > 0 -> "В процессе"
+        else -> "Не начат"
+    }
+
+    val statusColor = if (completed) {
+        Color(0xFF78D6A0)
+    } else {
+        AccentPurple
+    }
 
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBackground)
+        colors = CardDefaults.cardColors(
+            containerColor = CardBackground
+        )
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(
-                    modifier = Modifier.size(42.dp).background(Color(0xFF30283F), RoundedCornerShape(13.dp)),
+                    modifier = Modifier
+                        .size(42.dp)
+                        .background(
+                            Color(0xFF30283F),
+                            RoundedCornerShape(13.dp)
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.School, contentDescription = null, tint = AccentPurple)
+                    Icon(
+                        Icons.Default.School,
+                        contentDescription = null,
+                        tint = AccentPurple
+                    )
                 }
+
                 Spacer(Modifier.size(12.dp))
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(course.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
                     Text(
-                        listOfNotNull(course.type?.name, difficultyLabel(course.difficulty)).joinToString(" · "),
+                        course.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Text(
+                        listOfNotNull(
+                            course.type?.name,
+                            difficultyLabel(course.difficulty)
+                        ).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MutedText
                     )
@@ -298,27 +413,49 @@ private fun UserCourseCard(userCourse: UserCourse) {
                 )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Icon(
-                    imageVector = if (completed) Icons.Default.CheckCircle else Icons.Default.Schedule,
+                    imageVector = if (completed) {
+                        Icons.Default.CheckCircle
+                    } else {
+                        Icons.Default.Schedule
+                    },
                     contentDescription = null,
                     tint = statusColor,
                     modifier = Modifier.size(16.dp)
                 )
+
                 Text(
                     text = statusText,
                     color = statusColor,
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(start = 6.dp)
                 )
+
                 Spacer(Modifier.weight(1f))
-                Text("$progress%", fontWeight = FontWeight.SemiBold)
+
+                Text(
+                    "$progress%",
+                    fontWeight = FontWeight.SemiBold
+                )
             }
+
             LinearProgressIndicator(
                 progress = { progress / 100f },
-                modifier = Modifier.fillMaxWidth().height(7.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(7.dp),
                 color = statusColor,
                 trackColor = Color(0xFF343440)
+            )
+
+            Text(
+                text = "Открыть курс →",
+                color = AccentPurple,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }
@@ -326,7 +463,10 @@ private fun UserCourseCard(userCourse: UserCourse) {
 
 @Composable
 private fun LoadingState() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
         CircularProgressIndicator(color = AccentPurple)
     }
 }
@@ -339,21 +479,44 @@ private fun EmptyState(
     onClick: () -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize().padding(28.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(28.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(Icons.Default.School, contentDescription = null, tint = AccentPurple, modifier = Modifier.size(48.dp))
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(description, color = MutedText, style = MaterialTheme.typography.bodyMedium)
+            Icon(
+                Icons.Default.School,
+                contentDescription = null,
+                tint = AccentPurple,
+                modifier = Modifier.size(48.dp)
+            )
+
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                description,
+                color = MutedText,
+                style = MaterialTheme.typography.bodyMedium
+            )
+
             Button(
                 onClick = onClick,
-                colors = ButtonDefaults.buttonColors(containerColor = AccentPurple)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AccentPurple
+                )
             ) {
-                Text(buttonText, color = Color(0xFF17131F))
+                Text(
+                    buttonText,
+                    color = Color(0xFF17131F)
+                )
             }
         }
     }
@@ -361,15 +524,19 @@ private fun EmptyState(
 
 private fun isInProgress(userCourse: UserCourse): Boolean {
     val status = userCourse.status.uppercase()
+
     return !isCompleted(userCourse) && (
-            userCourse.progress > 0 || status.contains("PROGRESS") ||
-                    status.contains("ACTIVE") || status.contains("STARTED") ||
+            userCourse.progress > 0 ||
+                    status.contains("PROGRESS") ||
+                    status.contains("ACTIVE") ||
+                    status.contains("STARTED") ||
                     status.contains("В ПРОЦЕССЕ")
             )
 }
 
 private fun isCompleted(userCourse: UserCourse): Boolean {
-    return userCourse.progress >= 100 || userCourse.status.equals("COMPLETED", ignoreCase = true) ||
+    return userCourse.progress >= 100 ||
+            userCourse.status.equals("COMPLETED", ignoreCase = true) ||
             userCourse.status.equals("FINISHED", ignoreCase = true) ||
             userCourse.status.equals("ЗАВЕРШЕН", ignoreCase = true) ||
             userCourse.status.equals("ЗАВЕРШЁН", ignoreCase = true)
