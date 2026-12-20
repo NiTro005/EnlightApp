@@ -10,6 +10,8 @@ interface UserCourseDataSource {
 
     fun getAllByUser(userId: Int): Flow<List<UserCourseEntity>>
 
+    suspend fun isEnrolled(userId: Int, courseId: Int): Boolean
+
     suspend fun updateStatus(userCourse: UserCourseEntity)
 }
 
@@ -27,6 +29,13 @@ class UserCourseDataSourceImpl(
 
     override fun getAllByUser(userId: Int): Flow<List<UserCourseEntity>> {
         return dao.getAllByUser(userId)
+    }
+
+    override suspend fun isEnrolled(
+        userId: Int,
+        courseId: Int
+    ): Boolean {
+        return dao.isEnrolled(userId, courseId)
     }
 
     override suspend fun updateStatus(userCourse: UserCourseEntity) {

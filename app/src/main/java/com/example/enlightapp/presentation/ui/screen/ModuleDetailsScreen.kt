@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -30,7 +32,9 @@ import com.example.enlightapp.domain.model.UserCourseModule
 @Composable
 fun ModuleDetailsScreen(
     userModule: UserCourseModule?,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onCompleteClick: () -> Unit,
+    isCompleting: Boolean
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -56,6 +60,9 @@ fun ModuleDetailsScreen(
                 }
             }
         } else {
+            val canComplete = userModule.status == "AVAILABLE" ||
+                    userModule.status == "IN_PROGRESS"
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -144,6 +151,36 @@ fun ModuleDetailsScreen(
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
+                    }
+                }
+
+                if (canComplete) {
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    Button(
+                        onClick = onCompleteClick,
+                        enabled = !isCompleting,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        if (isCompleting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(modifier = Modifier.size(10.dp))
+                        }
+
+                        Text(
+                            text = if (isCompleting) {
+                                "Завершаем модуль..."
+                            } else {
+                                "Перейти к следующему модулю"
+                            }
+                        )
                     }
                 }
             }

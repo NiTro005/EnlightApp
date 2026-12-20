@@ -23,6 +23,14 @@ interface UserCourseDao {
     )
     fun getAllByUser(userId: Int): Flow<List<UserCourseEntity>>
 
+    @Query(
+        "SELECT EXISTS(" +
+                "SELECT 1 FROM user_course " +
+                "WHERE userId = :userId AND courseId = :courseId" +
+                ")"
+    )
+    suspend fun isEnrolled(userId: Int, courseId: Int): Boolean
+
     @Update
     suspend fun updateStatus(userCourse: UserCourseEntity)
 }

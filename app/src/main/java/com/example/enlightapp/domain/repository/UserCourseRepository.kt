@@ -1,4 +1,3 @@
-
 package com.example.enlightapp.domain.repository
 
 import com.example.enlightapp.domain.model.Course
@@ -14,6 +13,8 @@ interface UserCourseRepository {
         userId: Int,
         courseId: Int
     ): Flow<List<UserCourseModule>>
+
+    suspend fun isEnrolled(userId: Int, courseId: Int): Boolean
 
     suspend fun refreshUserCourses(userId: Int)
 

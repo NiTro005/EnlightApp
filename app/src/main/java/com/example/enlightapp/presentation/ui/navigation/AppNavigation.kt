@@ -261,7 +261,24 @@ fun AppNavigation(
                     userModule = selectedModule,
                     onBackClick = {
                         navController.popBackStack()
-                    }
+                    },
+                    onCompleteClick = {
+                        detailsViewModel.completeModule(moduleId) { nextModuleId ->
+                            if (nextModuleId != null) {
+                                navController.popBackStack()
+
+                                navController.navigate(
+                                    AppRoutes.moduleDetails(
+                                        courseId = courseId,
+                                        moduleId = nextModuleId
+                                    )
+                                )
+                            } else {
+                                navController.popBackStack()
+                            }
+                        }
+                    },
+                    isCompleting = uiState.isCompletingModule
                 )
             }
 

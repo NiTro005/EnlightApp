@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.enlightapp.domain.model.UserCourse
+import com.example.enlightapp.presentation.ui.screen.EmptyState
 import com.example.enlightapp.presentation.ui.screen.viewmodel.MyCoursesViewModel
 
 private val AccentPurple = Color(0xFFB18AFF)
@@ -90,16 +91,12 @@ fun MyCoursesScreen(
 
             uiState.error != null && uiState.courses.isEmpty() -> EmptyState(
                 title = "Не удалось загрузить курсы",
-                description = uiState.error.orEmpty(),
-                buttonText = "Повторить",
-                onClick = viewModel::refreshCourses
+                description = uiState.error.orEmpty()
             )
 
             uiState.courses.isEmpty() -> EmptyState(
                 title = "Пока здесь пусто",
-                description = "Запишись на понравившийся курс на главной странице — он появится здесь.",
-                buttonText = "Обновить",
-                onClick = viewModel::refreshCourses
+                description = "Запишись на понравившийся курс на главной странице — он появится здесь."
             )
 
             else -> {
@@ -155,34 +152,11 @@ fun MyCoursesScreen(
                     }
 
                     item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Твоё обучение",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            if (uiState.isRefreshing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = AccentPurple
-                                )
-                            } else {
-                                IconButton(
-                                    onClick = viewModel::refreshCourses
-                                ) {
-                                    Icon(
-                                        Icons.Default.Refresh,
-                                        contentDescription = "Обновить"
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            text = "Твоё обучение",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
 
                     item {
@@ -474,9 +448,7 @@ private fun LoadingState() {
 @Composable
 private fun EmptyState(
     title: String,
-    description: String,
-    buttonText: String,
-    onClick: () -> Unit
+    description: String
 ) {
     Box(
         modifier = Modifier
@@ -506,18 +478,6 @@ private fun EmptyState(
                 color = MutedText,
                 style = MaterialTheme.typography.bodyMedium
             )
-
-            Button(
-                onClick = onClick,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AccentPurple
-                )
-            ) {
-                Text(
-                    buttonText,
-                    color = Color(0xFF17131F)
-                )
-            }
         }
     }
 }

@@ -1,3 +1,4 @@
+
 package com.example.enlightapp.presentation.ui.screen.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -14,7 +15,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -23,8 +23,10 @@ data class CourseDetailsUiState(
     val modules: List<CourseModule> = emptyList(),
     val userModules: List<UserCourseModule> = emptyList(),
     val isEnrolled: Boolean = false,
+    val isEnrollmentChecked: Boolean = false,
     val isLoading: Boolean = true,
     val isEnrolling: Boolean = false,
+    val isCompletingModule: Boolean = false,
     val error: String? = null,
     val enrollmentMessage: String? = null
 )
@@ -60,6 +62,19 @@ class CourseDetailsViewModel(
             try {
                 val user = userRepository.getOrCreateDefaultUser()
                 currentUserId = user.id
+
+                // Проверяем запись локально, не ожидая ответа сервера.
+                val enrolled = userCourseRepository.isEnrolled(
+                    userId = user.id,
+                    courseId = courseId
+                )
+
+                _uiState.update {
+                    it.copy(
+                        isEnrolled = enrolled,
+                        isEnrollmentChecked = true
+                    )
+                }
 
                 launch {
                     courseRepository.observeCourse(courseId)
@@ -101,16 +116,6 @@ class CourseDetailsViewModel(
 
                 courseRepository.refreshCourse(courseId)
                 courseRepository.refreshCourseModules(courseId)
-                userCourseRepository.refreshUserCourses(user.id)
-
-                val enrolled = userCourseRepository
-                    .observeUserCourses(user.id)
-                    .first()
-                    .any { it.course.id == courseId }
-
-                _uiState.update {
-                    it.copy(isEnrolled = enrolled)
-                }
 
                 if (enrolled) {
                     launch {
@@ -165,6 +170,7 @@ class CourseDetailsViewModel(
 
         if (
             userId == null ||
+            !_uiState.value.isEnrollmentChecked ||
             _uiState.value.isEnrolled ||
             _uiState.value.isEnrolling
         ) {
@@ -196,6 +202,7 @@ class CourseDetailsViewModel(
                     it.copy(
                         isEnrolling = false,
                         isEnrolled = true,
+                        isEnrollmentChecked = true,
                         enrollmentMessage = "Ты успешно записан на курс!"
                     )
                 }
@@ -242,6 +249,76 @@ class CourseDetailsViewModel(
                     it.copy(
                         error = exception.message
                             ?: "Не удалось обновить статус модуля"
+                    )
+                }
+            }
+        }
+    }
+
+    fun completeModule(
+        moduleId: Int,
+        onComplete: (Int?) -> Unit
+    ) {
+        val userId = currentUserId ?: return
+
+        val currentModules = _uiState.value.userModules
+            .sortedBy { it.module.serialNumber }
+
+        val currentModule = currentModules
+            .firstOrNull { it.module.id == moduleId }
+            ?: return
+
+        if (_uiState.value.isCompletingModule) return
+
+        val nextModule = currentModules.firstOrNull {
+            it.module.serialNumber > currentModule.module.serialNumber
+        }
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isCompletingModule = true,
+                    error = null
+                )
+            }
+
+            try {
+                // Завершаем текущий модуль.
+                userCourseRepository.updateModuleStatus(
+                    userId = userId,
+                    courseId = courseId,
+                    moduleId = moduleId,
+                    status = "COMPLETED"
+                )
+
+                // Открываем следующий модуль, если он существует.
+                if (nextModule != null) {
+                    userCourseRepository.updateModuleStatus(
+                        userId = userId,
+                        courseId = courseId,
+                        moduleId = nextModule.module.id,
+                        status = "AVAILABLE"
+                    )
+                }
+
+                // Получаем обновлённые статусы из репозитория.
+                userCourseRepository.refreshUserCourseModules(
+                    userId = userId,
+                    courseId = courseId
+                )
+
+                _uiState.update {
+                    it.copy(isCompletingModule = false)
+                }
+
+                onComplete(nextModule?.module?.id)
+
+            } catch (exception: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isCompletingModule = false,
+                        error = exception.message
+                            ?: "Не удалось завершить модуль"
                     )
                 }
             }

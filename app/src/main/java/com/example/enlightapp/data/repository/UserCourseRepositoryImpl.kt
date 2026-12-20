@@ -1,4 +1,3 @@
-
 package com.example.enlightapp.data.repository
 
 import com.example.enlightapp.data.local.datasource.CourseDataSource
@@ -76,6 +75,13 @@ class UserCourseRepositoryImpl(
                 userModule.toDomain(module.toDomain())
             }
         }
+    }
+
+    override suspend fun isEnrolled(
+        userId: Int,
+        courseId: Int
+    ): Boolean {
+        return userCourseDataSource.isEnrolled(userId, courseId)
     }
 
     override suspend fun refreshUserCourses(userId: Int) {

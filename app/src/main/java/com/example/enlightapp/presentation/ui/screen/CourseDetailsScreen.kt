@@ -336,7 +336,7 @@ fun CourseDetailsScreen(
                         }
                     }
 
-                    if (!uiState.isEnrolled) {
+                    if (uiState.isEnrollmentChecked && !uiState.isEnrolled) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
