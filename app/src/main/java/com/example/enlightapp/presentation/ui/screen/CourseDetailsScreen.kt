@@ -1,7 +1,10 @@
+
 package com.example.enlightapp.presentation.ui.screen
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,18 +49,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.enlightapp.domain.model.Course
 import com.example.enlightapp.domain.model.CourseModule
 import com.example.enlightapp.domain.model.UserCourseModule
 import com.example.enlightapp.presentation.ui.screen.viewmodel.CourseDetailsViewModel
+import com.example.enlightapp.presentation.util.courseTypeImage
 
 private val PageBackground = Color(0xFF0B0B10)
 private val CardBackground = Color(0xFF17171F)
-private val CardElevated = Color(0xFF20202B)
 private val AccentPurple = Color(0xFFB69AFF)
 private val AccentPurpleDark = Color(0xFF392B55)
 private val TextPrimary = Color(0xFFF4F1FA)
@@ -79,7 +85,10 @@ fun CourseDetailsScreen(
     ) {
         when {
             uiState.isLoading && uiState.course == null -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
                     CircularProgressIndicator(color = AccentPurple)
                 }
             }
@@ -97,34 +106,56 @@ fun CourseDetailsScreen(
                         color = TextPrimary,
                         style = MaterialTheme.typography.titleMedium
                     )
+
                     Spacer(Modifier.height(16.dp))
+
                     Button(
                         onClick = viewModel::retry,
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentPurpleDark)
-                    ) { Text("Повторить", color = TextPrimary) }
-                    OutlinedButton(onClick = onBackClick) { Text("Назад") }
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AccentPurpleDark
+                        )
+                    ) {
+                        Text("Повторить", color = TextPrimary)
+                    }
+
+                    OutlinedButton(onClick = onBackClick) {
+                        Text("Назад")
+                    }
                 }
             }
 
             else -> {
                 val course = requireNotNull(uiState.course)
+
                 val modules = if (uiState.isEnrolled) {
-                    uiState.userModules.sortedBy { it.module.serialNumber }
+                    uiState.userModules.sortedBy {
+                        it.module.serialNumber
+                    }
                 } else {
-                    uiState.modules.sortedBy { it.serialNumber }
+                    uiState.modules.sortedBy {
+                        it.serialNumber
+                    }
                 }
+
                 val totalModules = if (uiState.isEnrolled) {
                     uiState.userModules.size
                 } else {
                     uiState.modules.size
                 }
+
                 val completedModules = uiState.userModules.count {
                     it.status.equals("COMPLETED", ignoreCase = true)
                 }
+
                 val progress = if (totalModules > 0 && uiState.isEnrolled) {
                     (completedModules * 100 / totalModules).coerceIn(0, 100)
-                } else 0
-                val totalHours = uiState.modules.sumOf { it.workHours }
+                } else {
+                    0
+                }
+
+                val totalHours = uiState.modules.sumOf {
+                    it.workHours
+                }
 
                 Column(Modifier.fillMaxSize()) {
                     LazyColumn(
@@ -149,8 +180,13 @@ fun CourseDetailsScreen(
                                         tint = TextPrimary
                                     )
                                 }
+
                                 Text(
-                                    text = if (uiState.isEnrolled) "Моё обучение" else "О курсе",
+                                    text = if (uiState.isEnrolled) {
+                                        "Моё обучение"
+                                    } else {
+                                        "О курсе"
+                                    },
                                     color = TextPrimary,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
@@ -160,9 +196,7 @@ fun CourseDetailsScreen(
 
                         item {
                             CourseHeroCard(
-                                title = course.title,
-                                description = course.description,
-                                category = course.type?.name ?: "Образование",
+                                course = course,
                                 difficulty = difficultyLabel(course.difficulty),
                                 isEnrolled = uiState.isEnrolled,
                                 progress = progress,
@@ -182,12 +216,14 @@ fun CourseDetailsScreen(
                                     label = "Модулей",
                                     icon = Icons.Default.MenuBook
                                 )
+
                                 CourseMetric(
                                     modifier = Modifier.weight(1f),
                                     value = formatWorkHours(totalHours),
                                     label = "Обучение",
                                     icon = Icons.Default.Schedule
                                 )
+
                                 CourseMetric(
                                     modifier = Modifier.weight(1f),
                                     value = difficultyShort(course.difficulty),
@@ -198,23 +234,32 @@ fun CourseDetailsScreen(
                         }
 
                         item {
-                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = if (uiState.isEnrolled) "Твоя программа" else "Программа курса",
+                                        text = if (uiState.isEnrolled) {
+                                            "Твоя программа"
+                                        } else {
+                                            "Программа курса"
+                                        },
                                         color = TextPrimary,
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Bold
                                     )
+
                                     Spacer(Modifier.weight(1f))
+
                                     Text(
                                         text = "${modules.size} ${moduleWord(modules.size)}",
                                         color = TextSecondary,
                                         style = MaterialTheme.typography.labelMedium
                                     )
                                 }
+
                                 Text(
                                     text = if (uiState.isEnrolled) {
                                         "Проходи модули последовательно и отмечай свой прогресс."
@@ -239,10 +284,13 @@ fun CourseDetailsScreen(
                                 EnrolledModuleCard(
                                     userModule = userModule,
                                     onClick = {
-                                        if (userModule.status == "AVAILABLE" ||
+                                        if (
+                                            userModule.status == "AVAILABLE" ||
                                             userModule.status == "IN_PROGRESS"
                                         ) {
-                                            viewModel.markModuleAsInProgress(userModule.module.id)
+                                            viewModel.markModuleAsInProgress(
+                                                userModule.module.id
+                                            )
                                             onModuleClick(userModule.module.id)
                                         }
                                     }
@@ -268,7 +316,10 @@ fun CourseDetailsScreen(
                         }
                     }
 
-                    if (uiState.isEnrollmentChecked && !uiState.isEnrolled) {
+                    if (
+                        uiState.isEnrollmentChecked &&
+                        !uiState.isEnrolled
+                    ) {
                         Surface(
                             color = PageBackground,
                             shadowElevation = 12.dp
@@ -276,7 +327,10 @@ fun CourseDetailsScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                                    .padding(
+                                        horizontal = 20.dp,
+                                        vertical = 12.dp
+                                    )
                             ) {
                                 Button(
                                     onClick = viewModel::enrollOnCourse,
@@ -296,10 +350,16 @@ fun CourseDetailsScreen(
                                             strokeWidth = 2.dp,
                                             color = TextPrimary
                                         )
+
                                         Spacer(Modifier.size(10.dp))
                                     }
+
                                     Text(
-                                        if (uiState.isEnrolling) "Записываем..." else "Записаться на курс",
+                                        text = if (uiState.isEnrolling) {
+                                            "Записываем..."
+                                        } else {
+                                            "Записаться на курс"
+                                        },
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -314,9 +374,7 @@ fun CourseDetailsScreen(
 
 @Composable
 private fun CourseHeroCard(
-    title: String,
-    description: String,
-    category: String,
+    course: Course,
     difficulty: String,
     isEnrolled: Boolean,
     progress: Int,
@@ -326,89 +384,132 @@ private fun CourseHeroCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBackground)
+        colors = CardDefaults.cardColors(
+            containerColor = CardBackground
+        ),
+        border = BorderStroke(
+            1.dp,
+            Color(0xFF292735)
+        )
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF302448), Color(0xFF201D2D), CardBackground)
+        Column {
+            // Большая иллюстрация на всю ширину карточки
+            Image(
+                painter = painterResource(
+                    id = courseTypeImage(course.type)
+                ),
+                contentDescription = course.title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(190.dp),
+                contentScale = ContentScale.Crop
+            )
+
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Категория и количество модулей
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CoursePill(
+                        text = (
+                                course.type?.name ?: "Образование"
+                                ).uppercase(),
+                        tint = AccentPurple
                     )
+
+                    Spacer(Modifier.weight(1f))
+
+                    Text(
+                        text = "$totalModules ${moduleWord(totalModules)}",
+                        color = TextSecondary,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+
+                // Название курса
+                Text(
+                    text = course.title,
+                    color = TextPrimary,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
                 )
-                .padding(20.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(17.dp))
-                            .background(Color(0xFF493765)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.School,
-                            contentDescription = null,
-                            tint = Color(0xFFE0D2FF),
-                            modifier = Modifier.size(27.dp)
+
+                // Уровень сложности и статус
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CoursePill(
+                        text = difficulty,
+                        tint = AccentBlue
+                    )
+
+                    if (isEnrolled) {
+                        CoursePill(
+                            text = "ТВОЙ КУРС",
+                            tint = AccentGreen
                         )
                     }
-                    Spacer(Modifier.weight(1f))
-                    CoursePill(category.uppercase(), AccentPurple)
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Описание курса
+                if (course.description.isNotBlank()) {
                     Text(
-                        text = title,
-                        color = TextPrimary,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CoursePill(difficulty, AccentBlue)
-                        if (isEnrolled) CoursePill("ТВОЙ КУРС", AccentGreen)
-                    }
-                }
-
-                if (description.isNotBlank()) {
-                    Text(
-                        text = description,
-                        color = Color(0xFFC5BED2),
+                        text = course.description,
+                        color = TextSecondary,
                         style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 4,
+                        lineHeight = 22.sp,
+                        maxLines = 5,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
+                // Прогресс показываем только для записанного курса
                 if (isEnrolled) {
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    HorizontalDivider(
+                        color = Color.White.copy(alpha = 0.12f)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
-                                "Твой прогресс",
-                                color = Color(0xFFC5BED2),
+                                text = "Твой прогресс",
+                                color = TextSecondary,
                                 style = MaterialTheme.typography.labelMedium
                             )
+
                             Text(
-                                "$completedModules из $totalModules модулей завершено",
+                                text = "$completedModules из $totalModules модулей завершено",
                                 color = TextPrimary,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
+
                         Spacer(Modifier.weight(1f))
+
                         Text(
-                            "$progress%",
+                            text = "$progress%",
                             color = AccentPurple,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )
                     }
+
                     val animatedProgress by animateFloatAsState(
-                        targetValue = progress / 100f,
+                        targetValue = progress.coerceIn(0, 100) / 100f,
                         label = "course-detail-progress"
                     )
+
                     LinearProgressIndicator(
                         progress = { animatedProgress },
                         modifier = Modifier
@@ -434,15 +535,26 @@ private fun CourseMetric(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(19.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBackground)
+        colors = CardDefaults.cardColors(
+            containerColor = CardBackground
+        )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 13.dp, horizontal = 11.dp),
+                .padding(
+                    vertical = 13.dp,
+                    horizontal = 11.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = AccentPurple, modifier = Modifier.size(19.dp))
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = AccentPurple,
+                modifier = Modifier.size(19.dp)
+            )
+
             Text(
                 text = value,
                 color = TextPrimary,
@@ -451,6 +563,7 @@ private fun CourseMetric(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+
             Text(
                 text = label,
                 color = TextSecondary,
@@ -469,12 +582,14 @@ private fun EnrolledModuleCard(
     val completed = status == "COMPLETED"
     val locked = status == "LOCKED"
     val available = status == "AVAILABLE"
+
     val accent = when {
         completed -> AccentGreen
         locked -> TextSecondary
         available -> AccentPurple
         else -> AccentBlue
     }
+
     val statusLabel = when {
         completed -> "Завершён"
         locked -> "Закрыт"
@@ -491,7 +606,11 @@ private fun EnrolledModuleCard(
             .animateContentSize(),
         shape = RoundedCornerShape(21.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (locked) Color(0xFF131319) else CardBackground,
+            containerColor = if (locked) {
+                Color(0xFF131319)
+            } else {
+                CardBackground
+            },
             disabledContainerColor = Color(0xFF131319)
         )
     ) {
@@ -510,10 +629,22 @@ private fun EnrolledModuleCard(
                 contentAlignment = Alignment.Center
             ) {
                 when {
-                    completed -> Icon(Icons.Default.Check, null, tint = accent)
-                    locked -> Icon(Icons.Default.Lock, null, tint = accent)
+                    completed -> Icon(
+                        Icons.Default.Check,
+                        contentDescription = null,
+                        tint = accent
+                    )
+
+                    locked -> Icon(
+                        Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = accent
+                    )
+
                     else -> Text(
-                        text = userModule.module.serialNumber.toString().padStart(2, '0'),
+                        text = userModule.module.serialNumber
+                            .toString()
+                            .padStart(2, '0'),
                         color = accent,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
@@ -533,6 +664,7 @@ private fun EnrolledModuleCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+
                 if (userModule.module.description.isNotBlank()) {
                     Text(
                         text = userModule.module.description,
@@ -542,6 +674,7 @@ private fun EnrolledModuleCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -552,12 +685,15 @@ private fun EnrolledModuleCard(
                         tint = TextSecondary,
                         modifier = Modifier.size(13.dp)
                     )
+
                     Text(
                         formatWorkHours(userModule.module.workHours),
                         color = TextSecondary,
                         style = MaterialTheme.typography.labelSmall
                     )
+
                     Text("·", color = TextSecondary)
+
                     Text(
                         statusLabel,
                         color = accent,
@@ -591,7 +727,9 @@ private fun PreviewModuleCard(module: CourseModule) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(21.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBackground)
+        colors = CardDefaults.cardColors(
+            containerColor = CardBackground
+        )
     ) {
         Row(
             modifier = Modifier
@@ -614,6 +752,7 @@ private fun PreviewModuleCard(module: CourseModule) {
                     fontWeight = FontWeight.Bold
                 )
             }
+
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -624,6 +763,7 @@ private fun PreviewModuleCard(module: CourseModule) {
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
+
                 if (module.description.isNotBlank()) {
                     Text(
                         module.description,
@@ -633,6 +773,7 @@ private fun PreviewModuleCard(module: CourseModule) {
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+
                 Text(
                     formatWorkHours(module.workHours),
                     color = AccentPurple,
@@ -644,14 +785,20 @@ private fun PreviewModuleCard(module: CourseModule) {
 }
 
 @Composable
-private fun CoursePill(text: String, tint: Color) {
+private fun CoursePill(
+    text: String,
+    tint: Color
+) {
     Surface(
         color = tint.copy(alpha = 0.13f),
         shape = RoundedCornerShape(50)
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(
+                horizontal = 10.dp,
+                vertical = 6.dp
+            ),
             color = tint,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
@@ -665,7 +812,9 @@ private fun EmptyModulesCard() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = CardBackground)
+        colors = CardDefaults.cardColors(
+            containerColor = CardBackground
+        )
     ) {
         Column(
             modifier = Modifier
@@ -680,11 +829,13 @@ private fun EmptyModulesCard() {
                 tint = AccentPurple,
                 modifier = Modifier.size(30.dp)
             )
+
             Text(
                 "Модули скоро появятся",
                 color = TextPrimary,
                 style = MaterialTheme.typography.titleMedium
             )
+
             Text(
                 "Программа этого курса пока не заполнена.",
                 color = TextSecondary,
@@ -694,29 +845,38 @@ private fun EmptyModulesCard() {
     }
 }
 
-private fun difficultyLabel(value: String): String = when (value.trim().uppercase()) {
-    "EASY" -> "Начальный уровень"
-    "MEDIUM" -> "Средний уровень"
-    "HARD" -> "Продвинутый уровень"
-    else -> value
-}
+private fun difficultyLabel(value: String): String =
+    when (value.trim().uppercase()) {
+        "EASY" -> "Начальный уровень"
+        "MEDIUM" -> "Средний уровень"
+        "HARD" -> "Продвинутый уровень"
+        else -> value
+    }
 
-private fun difficultyShort(value: String): String = when (value.trim().uppercase()) {
-    "EASY" -> "Лёгкий"
-    "MEDIUM" -> "Средний"
-    "HARD" -> "Сложный"
-    else -> value
-}
+private fun difficultyShort(value: String): String =
+    when (value.trim().uppercase()) {
+        "EASY" -> "Лёгкий"
+        "MEDIUM" -> "Средний"
+        "HARD" -> "Сложный"
+        else -> value
+    }
 
-private fun formatWorkHours(hours: Int): String = when {
-    hours <= 0 -> "Время не указано"
-    hours == 1 -> "1 час"
-    hours % 10 in 2..4 && hours % 100 !in 12..14 -> "$hours часа"
-    else -> "$hours часов"
-}
+private fun formatWorkHours(hours: Int): String =
+    when {
+        hours <= 0 -> "Время не указано"
+        hours == 1 -> "1 час"
+        hours % 10 in 2..4 && hours % 100 !in 12..14 ->
+            "$hours часа"
+        else -> "$hours часов"
+    }
 
-private fun moduleWord(count: Int): String = when {
-    count % 10 == 1 && count % 100 != 11 -> "модуль"
-    count % 10 in 2..4 && count % 100 !in 12..14 -> "модуля"
-    else -> "модулей"
-}
+private fun moduleWord(count: Int): String =
+    when {
+        count % 10 == 1 && count % 100 != 11 ->
+            "модуль"
+
+        count % 10 in 2..4 && count % 100 !in 12..14 ->
+            "модуля"
+
+        else -> "модулей"
+    }

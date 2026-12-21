@@ -1,6 +1,7 @@
 package com.example.enlightapp.presentation.ui.screen
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -52,6 +53,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +64,7 @@ import com.example.enlightapp.presentation.ui.theme.EnlightPrimary
 import com.example.enlightapp.presentation.ui.theme.EnlightPrimaryContainer
 import com.example.enlightapp.presentation.ui.theme.EnlightSurfaceElevated
 import com.example.enlightapp.presentation.ui.theme.EnlightTextSecondary
+import com.example.enlightapp.presentation.util.courseTypeImage
 
 @Composable
 fun CourseScreen(
@@ -327,12 +331,26 @@ private fun CourseCard(course: Course, onClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+
                 Box(
-                    modifier = Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(EnlightPrimaryContainer),
+                    modifier = Modifier
+                        .size(76.dp)
+                        .clip(RoundedCornerShape(17.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = EnlightPrimary, modifier = Modifier.size(21.dp))
+                    Image(
+                        painter = painterResource(
+                            id = courseTypeImage(course.type)
+                        ),
+                        contentDescription = course.type?.name,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(3.dp)
+                    )
                 }
+
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(course.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text("Образовательный курс", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

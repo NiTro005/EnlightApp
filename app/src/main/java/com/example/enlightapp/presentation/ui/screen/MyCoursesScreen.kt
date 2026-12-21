@@ -2,6 +2,7 @@ package com.example.enlightapp.presentation.ui.screen
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -51,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,6 +67,7 @@ import com.example.enlightapp.presentation.ui.theme.EnlightSurface
 import com.example.enlightapp.presentation.ui.theme.EnlightSurfaceElevated
 import com.example.enlightapp.presentation.ui.theme.EnlightText
 import com.example.enlightapp.presentation.ui.theme.EnlightTextSecondary
+import com.example.enlightapp.presentation.util.courseTypeImage
 
 private enum class MyCoursesFilter(val title: String) {
     ALL("Все"),
@@ -294,16 +298,21 @@ private fun MyCourseCard(userCourse: UserCourse, onClick: () -> Unit) {
         Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
                 Box(
-                    Modifier.size(54.dp).clip(RoundedCornerShape(17.dp)).background(
-                        Brush.linearGradient(listOf(EnlightPrimaryContainer, Color(0xFF242238)))
-                    ),
+                    modifier = Modifier
+                        .size(82.dp)
+                        .clip(RoundedCornerShape(19.dp))
+                        .background(EnlightSurfaceElevated),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        if (completed) Icons.Default.CheckCircle else Icons.Default.School,
-                        contentDescription = null,
-                        tint = if (completed) EnlightSuccess else EnlightPrimary,
-                        modifier = Modifier.size(26.dp)
+                    Image(
+                        painter = painterResource(
+                            id = courseTypeImage(course.type)
+                        ),
+                        contentDescription = course.type?.name,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(3.dp)
                     )
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
