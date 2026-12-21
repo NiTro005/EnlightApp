@@ -5,17 +5,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -40,6 +42,11 @@ import com.example.enlightapp.presentation.ui.screen.viewmodel.CourseDetailsView
 import com.example.enlightapp.presentation.ui.screen.viewmodel.CourseViewModel
 import com.example.enlightapp.presentation.ui.screen.viewmodel.CreateCourseViewModel
 import com.example.enlightapp.presentation.ui.screen.viewmodel.MyCoursesViewModel
+import com.example.enlightapp.presentation.ui.theme.EnlightBackground
+import com.example.enlightapp.presentation.ui.theme.EnlightPrimary
+import com.example.enlightapp.presentation.ui.theme.EnlightPrimaryContainer
+import com.example.enlightapp.presentation.ui.theme.EnlightSurface
+import com.example.enlightapp.presentation.ui.theme.EnlightTextSecondary
 
 private object AppRoutes {
 
@@ -78,7 +85,7 @@ private val bottomNavigationItems = listOf(
     BottomNavigationItem(
         AppRoutes.MY_COURSES,
         "Мои курсы",
-        Icons.Filled.Menu
+        Icons.Filled.School
     )
 )
 
@@ -98,11 +105,13 @@ fun AppNavigation(
         currentRoute?.startsWith("course_details/") == true
 
     Scaffold(
+        containerColor = EnlightBackground,
         bottomBar = {
             if (!isCourseDetails) {
                 NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
+                    containerColor = EnlightSurface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    tonalElevation = 0.dp
                 ) {
                     bottomNavigationItems.forEach { item ->
                         NavigationBarItem(
@@ -128,8 +137,15 @@ fun AppNavigation(
                                 )
                             },
                             label = {
-                                Text(item.title)
+                                Text(item.title, style = MaterialTheme.typography.labelSmall)
                             },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = EnlightPrimary,
+                                selectedTextColor = EnlightPrimary,
+                                indicatorColor = EnlightPrimaryContainer,
+                                unselectedIconColor = EnlightTextSecondary,
+                                unselectedTextColor = EnlightTextSecondary
+                            ),
                             alwaysShowLabel = true
                         )
                     }
